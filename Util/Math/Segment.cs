@@ -18,8 +18,8 @@ namespace SuperStupid3DEngine.Util.Math
 
         public void Project(ProjectionData data)
         {
-            p1.SetCountable(data.pos, data.camVec);
-            p2.SetCountable(data.pos, data.camVec);
+            p1.SetCountable(data);
+            p2.SetCountable(data);
 
             if (!p1.isCountable && !p2.isCountable) return;
 

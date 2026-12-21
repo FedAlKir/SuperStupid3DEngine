@@ -74,5 +74,7 @@ namespace SuperStupid3DEngine.Util.Math
         {
             return System.Math.Acos(Cos(v1, v2));
         }
+
+        public Point3 ToPoint3() => new Point3(x, y, z);
     }
 }

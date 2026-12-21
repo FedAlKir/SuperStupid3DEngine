@@ -10,7 +10,7 @@ namespace SuperStupid3DEngine.Util.Math
         public bool isCountable { get; private set; } = true;
         public Point3(double x, double y, double z) : base(x, y, z) { }
 
-        public void SetCountable(Point3 pos, Vector3 camVec) => isCountable = Cos(camVec, this - pos) >= 0;
+        public void SetCountable(ProjectionData data) => isCountable = Cos(data.camVec, this - data.pos) >= data.critAngleCos;
 
         double Pow(double x, double y = 2) => System.Math.Pow(x, y);
         double Pow(Vector3 v) => v.SquareLength();
@@ -139,7 +139,8 @@ namespace SuperStupid3DEngine.Util.Math
                 Vector3 v1 = pp1 - new Point3(pn1.xd, pn1.yd, 0);
                 Vector3 v2 = pp2 - new Point3(pn2.xd, pn2.yd, 0);
 
-                Point3 res = pp1 + v1 * ((pp1.x - pp2.x) * v2.y - (pp1.y - pp2.y) * v2.x) / (v1.y * v2.x - v1.x * v2.y);
+                //Point3 res = pp1 + v1 * ((pp1.x - pp2.x) * v2.y - (pp1.y - pp2.y) * v2.x) / (v1.y * v2.x - v1.x * v2.y);
+                Point3 res = pp1 + v1 * ((pp2.x - pp1.x) * v2.y - (pp2.y - pp1.y) * v2.x) / (v1.x * v2.y - v1.y * v2.x);
 
                 xd = res.x;
                 yd = res.y;
@@ -151,7 +152,7 @@ namespace SuperStupid3DEngine.Util.Math
 
                 Project(data, pn);
                 Point3 pp = new Point3(xd, yd, 0), ppn = new Point3(pn.xd, pn.yd, 0);
-                double lambda = (data.critAngleCos - data.camVec * (pn - data.pos)) / ((this - pn) * data.camVec);
+                double lambda = CalcLambda(data, pn).Value;
 
                 pp = ppn + (pp - ppn) / lambda;
 

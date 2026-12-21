@@ -84,7 +84,7 @@ namespace SuperStupid3DEngine.Util.Math
                 y += p.y;
                 z += p.z;
             }
-            return new Point3(x, y, z);
+            return (new Point3(x, y, z) / points.Length).ToPoint3();
         }
     }
 }

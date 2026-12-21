@@ -122,7 +122,11 @@ namespace SuperStupid3DEngine
         void Render(object sender, PaintEventArgs e)
         {
             e.Graphics.Clear(Color.Black);
-            polygons.Sort((p1, p2) => 1 / (pos - p1.Average()).Length() > 1 / (pos - p2.Average()).Length() ? 1 : -1);
+            polygons.Sort((p1, p2) =>
+            {
+                if ((pos - p1.Average()).Length() == (pos - p2.Average()).Length()) return 0;
+                return 1 / (pos - p1.Average()).Length() > 1 / (pos - p2.Average()).Length() ? 1 : -1;
+            });
             DrawPolygons(e.Graphics);
         }
 

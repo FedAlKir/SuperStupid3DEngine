@@ -35,7 +35,7 @@ namespace SuperStupid3DEngine.Util.Math
             isCountable = false;
             foreach (Point3 p in points)
             {
-                p.SetCountable(data.pos, data.camVec);
+                p.SetCountable(data);
                 isCountable = isCountable || p.isCountable;
             }
 
@@ -52,7 +52,7 @@ namespace SuperStupid3DEngine.Util.Math
             isCountable = false;
             foreach (Point3 p in points)
             {
-                p.SetCountable(data.pos, data.camVec);
+                p.SetCountable(data);
                 isCountable = isCountable || p.isCountable;
             }
 
@@ -65,6 +65,7 @@ namespace SuperStupid3DEngine.Util.Math
 
         public void Draw(Graphics g)
         {
+            if (!isCountable) return;
             try
             {
                 g.FillPolygon(pen.Brush, points.Select(p => p.ToPoint()).ToArray());
