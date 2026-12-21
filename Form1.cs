@@ -14,18 +14,16 @@ namespace SuperStupid3DEngine
 
         const double ROTATION_QUANT = 0.001884954;
         const double VELOCITY = 500;
-        double horisontalVisAngle;
-        double hozAngleCos;
-        double verticalVisAngle;
-        double vertAngleCos;
+        double critAngleCos;
         double camVecLength;
         Point3 windowCenter;
         Vector3 correction = new Vector3(8, 31, 0);
-        double windowScale = 50;
+        double windowScale = 100;
+        Vector3 screenFormat = new Vector3(16, 9, 0);
 
-        Point3 pos = new Point3(1000, 0, 0);
-        double theta = Math.PI;
-        double phi = 0;
+        Point3 pos = new Point3(/*1000, 0, 0*/104, 202, 0);
+        double theta = /*Math.PI*/3.1057785;
+        double phi = /*0*/-0.152681;
         Vector3 camVec;
 
         Vector3 vel = new Vector3(0, 0, 0);
@@ -41,11 +39,7 @@ namespace SuperStupid3DEngine
 
         Point3[] points;
 
-        Segment[] segments;
-
-        Polygon[] polygons;
-
-        Pen redPen = new Pen(Color.Red);
+        List<Polygon> polygons;
 
         Thread processThread;
         delegate void UpdateDataLabel();
@@ -62,45 +56,27 @@ namespace SuperStupid3DEngine
 
             points = new Point3[]
             {
-                new Point3(100, 100, 100),//A
-                new Point3(100, -100, 100),//B
+                new Point3(100, 100, 100),  //A
+                new Point3(100, -100, 100), //B
                 new Point3(100, -100, -100),//C
-                new Point3(100, 100, -100),//D
+                new Point3(100, 100, -100), //D
 
-                new Point3(-100, 100, 100),//A1
+                new Point3(-100, 100, 100), //A1
                 new Point3(-100, -100, 100),//B1
                 new Point3(-100, -100, -100),//C1
-                new Point3(-100, 100, -100)//D1
+                new Point3(-100, 100, -100) //D1
             };
 
-            segments = new Segment[]
+            polygons = new List<Polygon>
             {
-                new Segment(points[0], points[1]),
-                new Segment(points[1], points[2]),
-                new Segment(points[2], points[3]),
-                new Segment(points[3], points[0]),
+                new Polygon(new Point3[4] { points[0], points[1], points[2], points[3] }, Color.Red),
+                new Polygon(new Point3[4] { points[4], points[5], points[6], points[7] }, Color.Red),
 
-                new Segment(points[4], points[5]),
-                new Segment(points[5], points[6]),
-                new Segment(points[6], points[7]),
-                new Segment(points[7], points[4]),
+                new Polygon(new Point3[4] { points[0], points[4], points[7], points[3] }, Color.Green),
+                new Polygon(new Point3[4] { points[1], points[5], points[6], points[2] }, Color.Green),
 
-                new Segment(points[0], points[4]),
-                new Segment(points[1], points[5]),
-                new Segment(points[2], points[6]),
-                new Segment(points[3], points[7])
-            };
-
-            polygons = new Polygon[6]
-            {
-                new Polygon(new Point3[4] { points[0], points[1], points[2], points[3] }),
-                new Polygon(new Point3[4] { points[4], points[5], points[6], points[7] }),
-
-                new Polygon(new Point3[4] { points[0], points[4], points[7], points[3] }),
-                new Polygon(new Point3[4] { points[1], points[5], points[6], points[2] }),
-
-                new Polygon(new Point3[4] { points[0], points[4], points[5], points[1] }),
-                new Polygon(new Point3[4] { points[2], points[6], points[7], points[3] }),
+                new Polygon(new Point3[4] { points[0], points[4], points[5], points[1] }, Color.Blue),
+                new Polygon(new Point3[4] { points[2], points[6], points[7], points[3] }, Color.Blue),
             };
 
             Paint += Render;
@@ -110,13 +86,10 @@ namespace SuperStupid3DEngine
 
             windowCenter = new Point3(Width / 2, Height / 2, 0);
 
-            horisontalVisAngle = Math.PI * 50 / 180;
-            verticalVisAngle = Math.Atan(9 * Math.Tan(horisontalVisAngle) / 16);
-            hozAngleCos = Math.Cos(horisontalVisAngle);
-            vertAngleCos = Math.Cos(verticalVisAngle);
-
-            camVecLength = 8 / Math.Tan(horisontalVisAngle);
+            camVecLength = screenFormat.x / 2 / Math.Tan(Math.PI * 50 / 180);
             camVec = new Vector3(Math.Cos(theta), Math.Sin(theta), Math.Tan(phi)).Normalize() * camVecLength;
+
+            critAngleCos = Math.Cos(Math.PI * 89 / 180);
 
             updatePosLabelMethod = () =>
             {
@@ -148,28 +121,25 @@ namespace SuperStupid3DEngine
 
         void Render(object sender, PaintEventArgs e)
         {
-            DrawSegments(e.Graphics);
+            e.Graphics.Clear(Color.Black);
+            polygons.Sort((p1, p2) => 1 / (pos - p1.Average()).Length() > 1 / (pos - p2.Average()).Length() ? 1 : -1);
+            DrawPolygons(e.Graphics);
         }
 
-        void CalcPointsDisplayPos()
+        void ProjectPolygons()
         {
-            foreach (Point3 p in points)
+            foreach (Polygon p in polygons)
             {
-                var pVec = p - pos;
-                p.isCountable = Vector3.Cos(camVec, pVec) > 0;
-                double lambda = camVec.SquareLength() / (pVec * camVec);
-                //if (!p.isCountable) lambda = (camVec * (pos + camVec - p)) / (camVec*);
-                //if (p.isCountable) lambda = camVec.SquareLength() / (pVec * camVec);
-                var vd = lambda * pVec - camVec;
-
-                Vector3 vr = new Vector3(camVec.y, -camVec.x, 0);
-                lambda = vr * vd / vr.SquareLength();
-
-                Vector3 vdHosComponent = lambda * vr;
-                Vector3 vdVertComponent = vd - vdHosComponent;
-
-                p.xd = (lambda * vr).Length() * Math.Sign(lambda) * windowScale + Width / 2;
-                p.yd = Height - ((vd - (lambda * vr)).Length() * Math.Sign(vd.z) * windowScale + Height / 2);
+                p.Project(new Util.ProjectionData()
+                    {
+                        Width = Width,
+                        Height = Height,
+                        pos = pos,
+                        camVec = camVec,
+                        windowScale = windowScale,
+                        critAngleCos = critAngleCos
+                    }
+                );
             }
         }
 
@@ -177,36 +147,16 @@ namespace SuperStupid3DEngine
         {
             foreach (Polygon p in polygons)
             {
-                p.Draw(
-                    pos,
-                    camVec,
-                    Width,
-                    Height,
-                    windowScale,
-                    hozAngleCos,
-                    vertAngleCos,
-                    g
-                );
+                p.Draw(g, new Util.ProjectionData()
+                {
+                    Width = Width,
+                    Height = Height,
+                    pos = pos,
+                    camVec = camVec,
+                    windowScale = windowScale,
+                    critAngleCos = critAngleCos
+                });
             }
-        }
-
-        void DrawSegments(Graphics g)
-        {
-            Point p1;
-            Point p2;
-            foreach (Segment s in segments)
-            {
-                p1 = s.p1.ToPoint();
-                p2 = s.p2.ToPoint();
-                if ((!s.p1.isCountable && !s.p2.isCountable) || (p1.X == p2.X && p1.Y == p2.Y)) continue;
-                g.DrawLine(redPen, p1, p2);
-
-            }
-        }
-
-        void CalcEdgePoint(Point3 visiblePoint, Point3 notVisiblePoint)
-        {
-
         }
 
         void UpdateVelVec()

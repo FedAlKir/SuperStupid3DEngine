@@ -8,7 +8,7 @@ namespace SuperStupid3DEngine.Util.Math
         public Point3 p1;
         public Point3 p2;
 
-        static Pen pen = new Pen(Color.Red);
+        static Pen pen = new Pen(Color.White, 3);
 
         public Segment(Point3 p1, Point3 p2)
         {
@@ -16,82 +16,27 @@ namespace SuperStupid3DEngine.Util.Math
             this.p2 = p2;
         }
 
-        void ProjectPoint(
-            Point3 pos,
-            Vector3 camVec,
-            int Width,
-            int Height,
-            double windowScale,
-            double hozAngleCos,
-            double vertAngleCos,
-
-            Point3 p,
-            Point3 pn
-        )
+        public void Project(ProjectionData data)
         {
-            var pVec = p - pos;
-            p.isCountable = Vector3.Cos(camVec, pVec) > 0;
-            double lambda = camVec.SquareLength() / (pVec * camVec);
+            p1.SetCountable(data.pos, data.camVec);
+            p2.SetCountable(data.pos, data.camVec);
 
-            if (!p.isCountable) lambda = camVec * (pos + camVec - p) / (camVec * (p - pn));
-            if (p.isCountable) lambda = camVec.SquareLength() / (pVec * camVec);
+            if (!p1.isCountable && !p2.isCountable) return;
 
-            var vd = lambda * pVec - camVec;
+            p1.Project(data, p2);
 
-            Vector3 vr = new Vector3(camVec.y, -camVec.x, 0);
-            lambda = vr * vd / vr.SquareLength();
+            p2.Project(data, p1);
+         }
 
-            Vector3 vdHosComponent = lambda * vr;
-            Vector3 vdVertComponent = vd - vdHosComponent;
-
-            p.xd = (lambda * vr).Length() * System.Math.Sign(lambda) * windowScale + Width / 2;
-            p.yd = Height - ((vd - (lambda * vr)).Length() * System.Math.Sign(vd.z) * windowScale + Height / 2);
-        }
-
-        public void Draw(
-            Point3 pos,
-            Vector3 camVec,
-            int Width,
-            int Height,
-            double windowScale,
-            double hozAngleCos,
-            double vertAngleCos,
-            Graphics g,
-
-            Point3 p,
-            Point3 pn
-        )
+        public void Draw(Graphics g)
         {
-            ProjectPoint(
-                pos,
-                camVec,
-                Width,
-                Height,
-                windowScale,
-                hozAngleCos,
-                vertAngleCos,
-                p1,
-                p2
-            );
-            ProjectPoint(
-                pos,
-                camVec,
-                Width,
-                Height,
-                windowScale,
-                hozAngleCos,
-                vertAngleCos,
-                p2,
-                p1
-            );
-            Point pp1 = p1.ToPoint();
-            Point pp2 = p2.ToPoint();
-            if ((!p1.isCountable && !p2.isCountable) || (pp1.X == pp2.X && pp1.Y == pp2.Y)) return;
-            else if (p1.isCountable && !p2.isCountable)
+            if ((!p1.isCountable && !p2.isCountable) || (p1.ToPoint().X == p2.ToPoint().X && p1.ToPoint().Y == p2.ToPoint().Y)) return;
+
+            try
             {
-
+                g.DrawLine(pen, p1.ToPoint(), p2.ToPoint());
             }
-            g.DrawLine(pen, pp1, pp2);
+            catch (OverflowException) { }
         }
     }
 }
